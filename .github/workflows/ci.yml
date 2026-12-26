@@ -38,6 +38,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Captures des écrans
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecrans
+          path: app/build/screenshots/
+          if-no-files-found: ignore
+
       - name: Rapports en cas d'échec
         if: failure()
         uses: actions/upload-artifact@v4
@@ -45,3 +53,53 @@ jobs:
           name: rapports
           path: app/build/reports/
           if-no-files-found: ignore
+
+  # Trajet simulé sur un vrai Android : bips, bulle, redémarrage.
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, target: google_apis }
+          - { api: 35, target: google_apis }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: limiteur-debug
+          path: apk
+
+      - name: Accès à l'accélération matérielle
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Démarrage de l'émulateur en 1280 × 720
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | avdmanager create avd --force -n voiture -k "$IMAGE"
+          printf '%s\n' hw.lcd.width=1280 hw.lcd.height=720 hw.lcd.density=160 hw.initialOrientation=landscape hw.ramSize=2048 hw.gps=yes hw.keyboard=yes \
+            >> "${ANDROID_AVD_HOME:-$HOME/.android/avd}/voiture.avd/config.ini"
+          nohup emulator -avd voiture -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio > emulator.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Trajet simulé
+        run: scripts/smoke-test.sh apk/*.apk smoke-test
+
+      - name: Captures et mesures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulateur-api-${{ matrix.api }}
+          path: |
+            smoke-test/
+            emulator.log

@@ -6,82 +6,65 @@ import org.junit.Test
 
 class LimitMonitorTest {
 
-    private val both = limits(city = true, road = true)
-    private val roadOnly = limits(city = false, road = true)
-    private val cityOnly = limits(city = true, road = false)
+    private val city = SpeedLimit(Zone.CITY, 50, enabled = true)
+    private val road = SpeedLimit(Zone.ROAD, 90, enabled = true)
+    private val both = listOf(city, road)
+    private val monitor = LimitMonitor()
 
     @Test
-    fun `silence at or below the limit`() {
-        val monitor = LimitMonitor()
-        assertNull(monitor.update(0f, both))
-        assertNull(monitor.update(50f, both))
+    fun `silencieux jusqu'a la limite incluse`() {
+        assertNull(monitor.update(49, both))
+        assertNull(monitor.update(50, both))
     }
 
     @Test
-    fun `sounds as soon as the limit is exceeded`() {
-        assertEquals(CITY, LimitMonitor().update(50.5f, both))
+    fun `sonne au-dessus de la limite`() = assertEquals(Zone.CITY, monitor.update(51, both))
+
+    @Test
+    fun `la plus haute limite depassee l'emporte`() = assertEquals(Zone.ROAD, monitor.update(91, both))
+
+    @Test
+    fun `la plus haute l'emporte meme si la ville est reglee au-dessus de la route`() =
+        assertEquals(Zone.CITY, monitor.update(130, listOf(city.copy(kmh = 100), road)))
+
+    @Test
+    fun `une limite coupee ne sonne pas`() {
+        assertEquals(Zone.CITY, monitor.update(120, listOf(city, road.copy(enabled = false))))
+        assertNull(monitor.update(120, both.map { it.copy(enabled = false) }))
     }
 
     @Test
-    fun `highest exceeded limit wins`() {
-        assertEquals(ROAD, LimitMonitor().update(95f, both))
+    fun `l'alerte ne s'arrete qu'a 2 km-h sous la limite`() {
+        monitor.update(51, both)
+        assertEquals(Zone.CITY, monitor.update(50, both))
+        assertEquals(Zone.CITY, monitor.update(49, both))
+        assertNull(monitor.update(48, both))
+        assertNull(monitor.update(50, both))
     }
 
     @Test
-    fun `highest limit wins even when the limits are swapped`() {
-        val swapped = listOf(SpeedLimit(90, true), SpeedLimit(50, true))
-        assertEquals(0, LimitMonitor().update(95f, swapped))
+    fun `couper une limite pendant l'alerte l'arrete aussitot`() {
+        monitor.update(60, both)
+        assertNull(monitor.update(60, listOf(city.copy(enabled = false), road)))
     }
 
     @Test
-    fun `disabled limit never sounds`() {
-        assertNull(LimitMonitor().update(80f, roadOnly))
-        assertEquals(CITY, LimitMonitor().update(120f, cityOnly))
+    fun `retombe sur la ville quand la route n'est plus depassee`() {
+        assertEquals(Zone.ROAD, monitor.update(95, both))
+        assertEquals(Zone.CITY, monitor.update(88, both))
     }
 
     @Test
-    fun `alert holds until two kmh below the limit`() {
-        val monitor = LimitMonitor()
-        assertEquals(CITY, monitor.update(51f, both))
-        assertEquals(CITY, monitor.update(49f, both))
-        assertNull(monitor.update(48f, both))
-        assertNull(monitor.update(49.5f, both))
+    fun `la marge repousse le declenchement`() {
+        assertNull(monitor.update(53, both, marginKmh = 3))
+        assertEquals(Zone.CITY, monitor.update(54, both, marginKmh = 3))
+        assertNull(monitor.update(51, both, marginKmh = 3))
     }
 
     @Test
-    fun `falls back to the lower limit when slowing down`() {
-        val monitor = LimitMonitor()
-        assertEquals(ROAD, monitor.update(92f, both))
-        assertEquals(CITY, monitor.update(87f, both))
-    }
-
-    @Test
-    fun `switching a limit off silences it immediately`() {
-        val monitor = LimitMonitor()
-        assertEquals(CITY, monitor.update(70f, both))
-        assertNull(monitor.update(70f, roadOnly))
-    }
-
-    @Test
-    fun `losing the gps signal stops the alert and clears its memory`() {
-        val monitor = LimitMonitor()
-        assertEquals(CITY, monitor.update(60f, both))
+    fun `la perte du signal arrete l'alerte`() {
+        monitor.update(60, both)
         assertNull(monitor.update(null, both))
-        assertNull(monitor.update(49f, both))
-    }
-
-    @Test
-    fun `margin delays the alert`() {
-        val monitor = LimitMonitor(marginKmh = 5)
-        assertNull(monitor.update(55f, both))
-        assertEquals(CITY, monitor.update(56f, both))
-    }
-
-    private fun limits(city: Boolean, road: Boolean) =
-        listOf(SpeedLimit(50, city), SpeedLimit(90, road))
-
-    private companion object {
-        const val CITY = 0
-        const val ROAD = 1
+        assertNull(monitor.update(50, both))
     }
 }

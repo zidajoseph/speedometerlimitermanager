@@ -1,5 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Limiteur</string>
-    <string name="setup_placeholder">Projet prêt. Les écrans arrivent après validation du design.</string>
+
+    <!-- Commun -->
+    <string name="city">Ville</string>
+    <string name="road">Route</string>
+    <string name="kmh">km/h</string>
+    <string name="limit_on">Active</string>
+    <string name="limit_off">Coupée</string>
+    <string name="no_speed">– –</string>
+    <string name="limit_description">Limite %1$s, %2$d km/h</string>
+    <string name="back">Retour</string>
+
+    <!-- Conduite -->
+    <string name="gps_ok">GPS actif</string>
+    <string name="gps_searching">Recherche du GPS</string>
+    <string name="gps_lost">Signal GPS perdu</string>
+    <string name="gps_disabled">GPS désactivé, toucher pour l\'activer</string>
+    <string name="gps_off">Surveillance arrêtée</string>
+    <string name="status_before">%1$d km/h avant %2$d</string>
+    <string name="status_at_limit">À la limite de %1$d</string>
+    <string name="status_over">+%1$d km/h</string>
+    <string name="status_slow_down">Encore un peu</string>
+    <string name="status_no_limit">Aucune limite active</string>
+    <string name="status_paused">Alertes en pause</string>
+    <string name="start">Démarrer</string>
+    <string name="nav_bubble">Bulle</string>
+    <string name="nav_limits">Limites</string>
+    <string name="nav_settings">Réglages</string>
+
+    <!-- Limites -->
+    <string name="limits_title">Régler les limites</string>
+    <string name="limits_city_sound">Double bip, toutes les 3 s</string>
+    <string name="limits_road_sound">Triple bip aigu, toutes les 1,5 s</string>
+    <string name="limits_listen">Écouter</string>
+    <string name="limits_note">Si les deux limites sont dépassées, seule la plus haute sonne.</string>
+    <string name="decrease">Diminuer : %1$s</string>
+    <string name="increase">Augmenter : %1$s</string>
+
+    <!-- Réglages -->
+    <string name="settings_title">Réglages</string>
+    <string name="settings_volume">Volume des bips</string>
+    <string name="settings_volume_value">%1$d %%</string>
+    <string name="settings_duck">Baisser la musique</string>
+    <string name="settings_duck_note">Pendant toute l\'alerte</string>
+    <string name="settings_correction">Correction</string>
+    <string name="settings_correction_note">Pour coller au compteur</string>
+    <string name="settings_margin">Marge</string>
+    <string name="settings_margin_note">Bip au-delà de la limite</string>
+    <string name="settings_bubble">Bulle sur les autres apps</string>
+    <string name="settings_bubble_size">Taille de la bulle</string>
+    <string name="settings_bubble_compact">Compacte</string>
+    <string name="settings_bubble_full">Complète</string>
+    <string name="settings_boot">Démarrer avec la voiture</string>
+    <string name="settings_monitoring">Surveillance en cours</string>
+    <string name="settings_permissions">Autorisations</string>
+    <string name="settings_permissions_ok">Tout est accordé</string>
+    <plurals name="settings_permissions_missing">
+        <item quantity="one">%1$d à accorder</item>
+        <item quantity="many">%1$d à accorder</item>
+        <item quantity="other">%1$d à accorder</item>
+    </plurals>
+    <string name="settings_open">Ouvrir</string>
+    <string name="plus_value">+%1$d</string>
+
+    <!-- Autorisations -->
+    <string name="permissions_title">Quelques accès, puis on roule</string>
+    <string name="permissions_privacy">Ta position reste dans la voiture : l\'app n\'a pas accès à internet.</string>
+    <string name="permission_location">Position précise</string>
+    <string name="permission_location_note">Indispensable pour mesurer la vitesse</string>
+    <string name="permission_background">Position « Toujours autoriser »</string>
+    <string name="permission_background_note">Pour démarrer seule avec la voiture</string>
+    <string name="permission_overlay">Affichage sur les autres apps</string>
+    <string name="permission_overlay_note">Pour la bulle au-dessus de la navigation</string>
+    <string name="permission_battery">Batterie sans restriction</string>
+    <string name="permission_battery_note">Évite que le système ferme l\'app</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_note">Affiche la surveillance et ses boutons</string>
+    <string name="permission_grant">Autoriser</string>
+    <string name="permission_granted">Accordé</string>
+    <string name="permission_unavailable">Cet appareil n\'a pas de page pour ce réglage</string>
+    <string name="permissions_continue">Commencer à rouler</string>
+
+    <!-- Service et widget -->
+    <string name="channel_name">Surveillance de la vitesse</string>
+    <string name="notification_title">Surveillance de la vitesse</string>
+    <string name="notification_limits">Limites actives : %1$s</string>
+    <string name="notification_no_limit">Aucune limite active</string>
+    <string name="notification_action_limit">%1$s %2$d</string>
+    <string name="stop">Arrêter</string>
+    <string name="widget_description">Active ou coupe les limites Ville et Route d\'un appui</string>
+    <string name="widget_running">En marche</string>
+    <string name="widget_stopped">Arrêtée</string>
+    <string name="bubble_speed">Vitesse, ouvrir l\'application</string>
 </resources>
