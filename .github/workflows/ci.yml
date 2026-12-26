@@ -82,12 +82,14 @@ jobs:
         env:
           IMAGE: system-images;android-${{ matrix.api }};${{ matrix.target }};x86_64
         run: |
+          export ANDROID_AVD_HOME="$HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | avdmanager create avd --force -n voiture -k "$IMAGE"
           printf '%s\n' hw.lcd.width=1280 hw.lcd.height=720 hw.lcd.density=160 hw.initialOrientation=landscape hw.ramSize=2048 hw.gps=yes hw.keyboard=yes \
-            >> "${ANDROID_AVD_HOME:-$HOME/.android/avd}/voiture.avd/config.ini"
+            >> "$ANDROID_AVD_HOME/voiture.avd/config.ini"
           nohup emulator -avd voiture -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio > emulator.log 2>&1 &
           timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"

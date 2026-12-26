@@ -41,6 +41,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -103,6 +104,8 @@ fun Label(
         fontWeight = weight,
         fontSize = size.sp,
         lineHeight = lineHeight.sp,
+        // Sans cela, la hauteur de ligne est ignorée sur une seule ligne et les grands chiffres sont coupés.
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = align,
         fontFeatureSettings = "tnum",
     ),

@@ -33,6 +33,10 @@ class AlertPlayer(context: Context) {
         .build()
     private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attributes).build()
     private val soundIds = AlertSound.entries.associateWith { pool.load(context, it.sound, 1) }
+    private val loaded = mutableSetOf<Int>()
+
+    /** Son demandé avant la fin de son chargement. */
+    private var waiting: AlertSound? = null
     private val handler = Handler(Looper.getMainLooper())
 
     private var current: Zone? = null
@@ -47,6 +51,13 @@ class AlertPlayer(context: Context) {
         }
     }
 
+    init {
+        pool.setOnLoadCompleteListener { _, id, _ ->
+            loaded += id
+            waiting?.takeIf { soundIds[it] == id }?.let(::play)
+        }
+    }
+
     /** Démarre, change ou arrête l'alerte. Sans effet si rien n'a changé. */
     fun set(zone: Zone?, volume: Int, duckMusic: Boolean) {
         this.volume = volume
@@ -54,6 +65,7 @@ class AlertPlayer(context: Context) {
         if (zone == current) return
         current = zone
         handler.removeCallbacks(repeat)
+        waiting = null
         if (zone != null) repeat.run()
     }
 
@@ -69,9 +81,15 @@ class AlertPlayer(context: Context) {
     }
 
     private fun play(sound: AlertSound) {
+        val id = soundIds.getValue(sound)
+        if (id !in loaded) {
+            waiting = sound
+            return
+        }
+        waiting = null
         // L'oreille perçoit le volume de façon non linéaire : le carré rend les crans réguliers.
         val gain = (volume / 100f).let { it * it }
-        pool.play(soundIds.getValue(sound), gain, gain, 1, 0, 1f)
+        pool.play(id, gain, gain, 1, 0, 1f)
     }
 
     /** La musique reste baissée pendant toute l'alerte, au lieu de remonter entre deux bips. */

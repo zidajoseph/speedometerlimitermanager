@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -37,15 +38,16 @@ class MainActivity : ComponentActivity() {
     private val previewPlayer = lazy { AlertPlayer(this) }
     private var missingAccess by mutableStateOf(emptyList<Access>())
 
-    /** Accès dont on attend la réponse, pour repérer un refus définitif. */
+    /** Accès dont on attend la réponse, et moment de la demande. */
     private var asked: Access? = null
+    private var askedAt = 0L
 
     private val permissionRequest =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             refreshAccess()
-            val refused = results.filterValues { !it }.keys
-            // Android n'affiche plus la demande après plusieurs refus : il reste la page de l'app.
-            if (asked in missingAccess && refused.none(::shouldShowRequestPermissionRationale)) openAppDetails()
+            // Après plusieurs refus, Android répond aussitôt sans rien afficher : il reste la page de l'app.
+            val unseen = SystemClock.elapsedRealtime() - askedAt < UNSEEN_MS
+            if (unseen && asked in missingAccess) openAppDetails()
             asked = null
         }
 
@@ -148,6 +150,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("BatteryLife", "InlinedApi") // Usage prévu : surveillance continue demandée par l'utilisateur.
     private fun request(access: Access) {
         asked = access
+        askedAt = SystemClock.elapsedRealtime()
         val packageUri = Uri.fromParts("package", packageName, null)
         when (access) {
             Access.LOCATION -> permissionRequest.launch(
@@ -182,5 +185,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         Toast.makeText(this, R.string.permission_unavailable, Toast.LENGTH_LONG).show()
+    }
+
+    private companion object {
+        const val UNSEEN_MS = 400L
     }
 }

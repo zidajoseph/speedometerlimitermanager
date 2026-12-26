@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
@@ -155,22 +154,22 @@ private fun BoxScope.Gauge(state: DriveState, settings: Settings, tone: HaloColo
             Modifier.align(Alignment.Center)
                 .offset((LABEL_RADIUS * cos(angle)).dp, (LABEL_RADIUS * sin(angle)).dp)
                 .clearAndSetSemantics {},
-            size = 28,
+            size = if (limit.kmh > 99) 22 else 27,
             weight = FontWeight.Medium,
         )
     }
     Column(
-        Modifier.align(Alignment.Center).offset(y = 24.dp).width(440.dp),
+        Modifier.align(Alignment.Center).offset(y = 44.dp).size(440.dp, 340.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Label(
             speed?.toString() ?: stringResource(R.string.no_speed),
-            size = if (speed != null && speed > 99) 204 else 232,
+            size = if (speed == null) 160 else if (speed > 99) 204 else 232,
             weight = FontWeight.Light,
             lineHeight = 206,
         )
         Label(stringResource(R.string.kmh), size = 30, color = InkSoft)
-        Spacer(Modifier.height(if (state.running) 22.dp else 14.dp))
+        Spacer(Modifier.height(if (state.running) 40.dp else 20.dp))
         if (state.running) {
             Label(message, Modifier.fillMaxWidth(), size = 28, weight = FontWeight.Medium, color = Color(tone.message), align = TextAlign.Center)
         } else {
@@ -209,7 +208,7 @@ private fun DrawScope.drawGauge(speed: Float, tone: HaloColors.Tone, limits: Lis
         drawLine(
             Color.White,
             center + direction * (RADIUS - 30).dp.toPx(),
-            center + direction * (RADIUS + 30).dp.toPx(),
+            center + direction * (RADIUS + 22).dp.toPx(),
             strokeWidth = 6.dp.toPx(),
             cap = StrokeCap.Round,
         )
@@ -255,7 +254,7 @@ private fun LimitCard(limit: SpeedLimit, alert: Boolean, onToggle: () -> Unit, m
         }
         Column {
             Label(
-                limit.kmh.toString(), Modifier.height(120.dp),
+                limit.kmh.toString(),
                 size = if (limit.kmh > 99) 112 else 136, lineHeight = 120, weight = FontWeight.Light, color = ink,
             )
             Label(stringResource(R.string.kmh), color = ink)
@@ -269,7 +268,7 @@ private fun LimitCard(limit: SpeedLimit, alert: Boolean, onToggle: () -> Unit, m
 
 private const val MINUTE_MS = 60_000L
 private const val RADIUS = 262
-private const val LABEL_RADIUS = RADIUS + 58
+private const val LABEL_RADIUS = RADIUS + 50
 private const val START_ANGLE = 150f
 private const val SWEEP_ANGLE = 240f
 private val GLOW_LAYERS = listOf(84f to 0.05f, 68f to 0.07f, 54f to 0.10f, 42f to 0.16f)

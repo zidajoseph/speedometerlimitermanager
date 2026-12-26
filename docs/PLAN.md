@@ -35,9 +35,9 @@ Réglages (SettingsStore) ──────────────────
 | Paquet | Contenu |
 |---|---|
 | `speed/` | `SpeedSource` (GPS natif, 1 mesure/s), `SpeedFilter` (arrêt, perte de signal, correction) |
-| `alert/` | `LimitMonitor` (déjà écrit et testé), `AlertPlayer` (sons et baisse de la musique) |
+| `alert/` | `LimitMonitor` (seuils), `AlertPlayer` (sons et baisse de la musique) |
 | `data/` | `SettingsStore` : réglages dans `SharedPreferences`, exposés en `StateFlow` |
-| `service/` | `SpeedService` (premier plan, type `location`), `DriveState`, `BootReceiver` |
+| `service/` | `SpeedService` (premier plan, type `location`), `DriveState`, notification, `BootReceiver`, `ActionReceiver` (appuis du widget et de la notification), état des permissions |
 | `overlay/` | `BubbleController` (fenêtre, déplacement), `BubbleView` (dessin natif) |
 | `widget/` | `LimitsWidget` (`RemoteViews`) |
 | `ui/` | Écrans Compose : conduite, limites, réglages, premier lancement |
@@ -75,7 +75,7 @@ Règles Android vérifiées dans la documentation officielle :
 
 ## 5. Étapes
 
-Chaque étape se termine par une CI verte et un APK installable.
+Le code des étapes 0 à 5 est écrit. Leurs critères « Terminé quand » demandent un essai en voiture et restent à valider.
 
 ### Étape 0 : finir le design
 - Limites, Réglages, Premier lancement et GPS perdu en style Halo.
@@ -137,8 +137,8 @@ Ce sont des objectifs, à mesurer à l'étape 6. Pour les tenir : une mesure GPS
 
 ## 8. Vérifications
 
-- **Automatiques, à chaque push :** tests unitaires, lint, compilation debug et release.
-- **En voiture, par toi :** vitesse réelle, son, bulle, veille et redémarrage. L'environnement de développement distant n'a ni GPS ni émulateur Android : ces points ne peuvent pas y être vérifiés.
+- **Automatiques, à chaque push :** tests unitaires, captures des écrans, lint, compilation debug et release, puis trajet simulé sur émulateur (Android 8 et 15).
+- **En voiture, par toi :** vitesse réelle, son, bulle, veille et redémarrage. Un émulateur ne reproduit ni le vrai GPS, ni les haut-parleurs, ni la veille de l'autoradio.
 
 ## 9. Hors de la version 1.0
 
