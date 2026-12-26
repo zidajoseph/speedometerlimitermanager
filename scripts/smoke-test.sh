@@ -31,18 +31,20 @@ expect() {
   fail "$what"
 }
 
-# Avance vers l'est à la vitesse demandée. « geo fix » attend des nœuds, mais le GPS d'Android 8
-# les ignore : la position doit donc progresser, elle aussi, à la bonne vitesse.
+# Avance vers l'est à la vitesse demandée. La position progresse aussi, car le GPS virtuel d'Android 8
+# omet la vitesse une fois sur deux. « geo fix » attend des nœuds, que ce même GPS prend pour des m/s.
 FEEDER=
 stop_drive() { if [ -n "$FEEDER" ]; then kill "$FEEDER" 2>/dev/null || true; wait "$FEEDER" 2>/dev/null || true; FEEDER=; fi; }
 drive() {
   stop_drive
+  local unit=1.852
+  [ "$SDK" -gt 26 ] || unit=3.6
   (
     start=$(date +%s.%N)
     while true; do
-      read -r lon knots < <(awk -v t0="$start" -v t="$(date +%s.%N)" -v v="$1" \
-        'BEGIN { printf "%.7f %.2f\n", 2.35 + (t - t0) * v / 3.6 / 73250, v / 1.852 }')
-      adb emu geo fix "$lon" 48.85 35 8 "$knots" > /dev/null 2>&1 || true
+      read -r lon speed < <(awk -v t0="$start" -v t="$(date +%s.%N)" -v v="$1" -v unit="$unit" \
+        'BEGIN { printf "%.7f %.2f\n", 2.35 + (t - t0) * v / 3.6 / 73250, v / unit }')
+      adb emu geo fix "$lon" 48.85 35 8 "$speed" > /dev/null 2>&1 || true
       sleep 0.2
     done
   ) &
@@ -61,6 +63,11 @@ speed_between() {
   sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   sh_ cat /sdcard/ui.xml | grep -oE 'text="[0-9]+"' | tr -dc '0-9\n' | awk -v a="$1" -v b="$2" '$1 >= a && $1 <= b { ok = 1 } END { exit !ok }'
 }
+# location_mode n'a d'effet par cette commande que depuis Android 9.
+gps() {
+  if [ "$SDK" -ge 28 ]; then sh_ settings put secure location_mode "$([ "$1" = on ] && echo 3 || echo 0)"
+  else sh_ settings put secure location_providers_allowed "$([ "$1" = on ] && echo +gps || echo -gps)"; fi
+}
 alive() { [ -n "$(sh_ pidof $PKG)" ]; }
 
 step "Installation"
@@ -71,7 +78,7 @@ for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do sh_ pm grant $PKG andro
 [ "$SDK" -ge 33 ] && sh_ pm grant $PKG android.permission.POST_NOTIFICATIONS
 sh_ appops set $PKG SYSTEM_ALERT_WINDOW allow
 sh_ dumpsys deviceidle whitelist +$PKG > /dev/null
-sh_ settings put secure location_mode 3 || true
+gps on
 
 step "Premier lancement"
 sh_ am start -W -n "$PKG/$CODE.MainActivity" > /dev/null
@@ -92,11 +99,6 @@ expect "environ 60 s'affiche" speed_between 55 65
 expect "l'alerte sonne" alerting
 shot 3-alerte
 
-for _ in $(seq 40); do
-  echo "$(date +%s.%N | cut -c1-14) $(sh_ dumpsys location | grep -m1 'Location\[gps')" >> "$OUT/positions.txt"
-  sleep 0.3
-done
-
 step "App en arrière-plan"
 bubble_hidden || fail "la bulle doit être cachée quand l'app est à l'écran"
 sh_ input keyevent KEYCODE_HOME
@@ -107,9 +109,9 @@ shot 4-bulle
 
 # L'émulateur répète sa dernière position sans fin : couper la localisation est le seul moyen de la perdre.
 step "Localisation coupée"
-sh_ settings put secure location_mode 0
+gps off
 expect "l'alerte s'arrête" silent
-sh_ settings put secure location_mode 3
+gps on
 expect "l'alerte reprend avec la localisation" alerting
 
 step "Consommation avec la bulle, à 45 km/h"
