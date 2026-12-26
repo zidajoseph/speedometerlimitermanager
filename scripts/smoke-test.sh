@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installe l'app sur l'appareil ou l'émulateur branché et vérifie un trajet simulé.
 # Usage : scripts/smoke-test.sh app/build/outputs/apk/debug/app-debug.apk [dossier des captures]
-set -euo pipefail
+# Sans « pipefail » : « grep -q » ferme le tube dès la première ligne trouvée, ce qui compterait comme un échec.
+set -eu
 
 APK=$1
 OUT=${2:-build/smoke-test}
@@ -90,6 +91,11 @@ drive 60
 expect "environ 60 s'affiche" speed_between 55 65
 expect "l'alerte sonne" alerting
 shot 3-alerte
+
+for _ in $(seq 40); do
+  echo "$(date +%s.%N | cut -c1-14) $(sh_ dumpsys location | grep -m1 'Location\[gps')" >> "$OUT/positions.txt"
+  sleep 0.3
+done
 
 step "App en arrière-plan"
 bubble_hidden || fail "la bulle doit être cachée quand l'app est à l'écran"
