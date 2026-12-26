@@ -30,13 +30,21 @@ expect() {
   fail "$what"
 }
 
-# La vitesse de la commande « geo fix » est en nœuds. Les mesures se répètent, comme avec un vrai GPS.
+# Avance vers l'est à la vitesse demandée. « geo fix » attend des nœuds, mais le GPS d'Android 8
+# les ignore : la position doit donc progresser, elle aussi, à la bonne vitesse.
 FEEDER=
 stop_drive() { if [ -n "$FEEDER" ]; then kill "$FEEDER" 2>/dev/null || true; wait "$FEEDER" 2>/dev/null || true; FEEDER=; fi; }
 drive() {
   stop_drive
-  local knots; knots=$(awk "BEGIN { print $1 / 1.852 }")
-  ( i=0; while true; do i=$((i + 1)); adb emu geo fix "2.35$((1000 + i))" 48.85 35 8 "$knots" > /dev/null 2>&1 || true; sleep 1; done ) &
+  (
+    start=$(date +%s.%N)
+    while true; do
+      read -r lon knots < <(awk -v t0="$start" -v t="$(date +%s.%N)" -v v="$1" \
+        'BEGIN { printf "%.7f %.2f\n", 2.35 + (t - t0) * v / 3.6 / 73250, v / 1.852 }')
+      adb emu geo fix "$lon" 48.85 35 8 "$knots" > /dev/null 2>&1 || true
+      sleep 0.2
+    done
+  ) &
   FEEDER=$!
 }
 trap stop_drive EXIT
@@ -47,6 +55,11 @@ silent() { ! alerting; }
 bubble_shown() { sh_ dumpsys window windows | grep -A25 "$PKG" | grep -Eq "ty=(APPLICATION_OVERLAY|2038)"; }
 bubble_hidden() { ! bubble_shown; }
 screen_has() { sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; sh_ cat /sdcard/ui.xml | grep -q "text=\"$1\""; }
+# Vrai si un nombre compris entre $1 et $2 est affiché.
+speed_between() {
+  sh_ uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  sh_ cat /sdcard/ui.xml | grep -oE 'text="[0-9]+"' | tr -dc '0-9\n' | awk -v a="$1" -v b="$2" '$1 >= a && $1 <= b { ok = 1 } END { exit !ok }'
+}
 alive() { [ -n "$(sh_ pidof $PKG)" ]; }
 
 step "Installation"
@@ -70,11 +83,11 @@ expect "le service tourne au premier plan" service_foreground
 
 step "Conduite à 45 puis 60 km/h"
 drive 45
-expect "la vitesse 45 s'affiche" screen_has 45
+expect "environ 45 s'affiche" speed_between 41 49
 silent || fail "aucune alerte ne doit sonner à 45 km/h"
 shot 2-conduite
 drive 60
-expect "la vitesse 60 s'affiche" screen_has 60
+expect "environ 60 s'affiche" speed_between 55 65
 expect "l'alerte sonne" alerting
 shot 3-alerte
 
@@ -86,9 +99,12 @@ expect "l'alerte sonne toujours" alerting
 sleep 2
 shot 4-bulle
 
-step "Perte du signal"
-stop_drive
+# L'émulateur répète sa dernière position sans fin : couper la localisation est le seul moyen de la perdre.
+step "Localisation coupée"
+sh_ settings put secure location_mode 0
 expect "l'alerte s'arrête" silent
+sh_ settings put secure location_mode 3
+expect "l'alerte reprend avec la localisation" alerting
 
 step "Consommation avec la bulle, à 45 km/h"
 drive 45

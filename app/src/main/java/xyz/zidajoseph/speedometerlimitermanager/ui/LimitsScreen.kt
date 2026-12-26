@@ -69,7 +69,7 @@ private fun LimitEditor(limit: SpeedLimit, onChange: (Int) -> Unit, onListen: ()
                 Label("−", size = 60, weight = FontWeight.Light)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Label(limit.kmh.toString(), size = if (limit.kmh > 99) 144 else 184, lineHeight = 168, weight = FontWeight.Light)
+                BigNumber(limit.kmh.toString(), size = if (limit.kmh > 99) 144 else 184, height = 168)
                 Label(stringResource(R.string.kmh), size = 26, color = InkSoft)
             }
             SymbolButton(stringResource(R.string.increase, name), { onChange(limit.kmh + Settings.LIMIT_STEP) }, size = 112) {

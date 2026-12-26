@@ -101,6 +101,25 @@ class SpeedServiceTest {
     }
 
     @Test
+    fun `deduit la vitesse des positions quand le GPS ne la donne pas`() {
+        start()
+        // 20 m/s vers le nord, chaque position étant envoyée deux fois comme le font certains GPS.
+        repeat(12) { i ->
+            looper.idleFor(Duration.ofMillis(if (i % 2 == 0) 900 else 100))
+            gps.simulateLocation(
+                Location(LocationManager.GPS_PROVIDER).apply {
+                    latitude = 48.85 + (i / 2) * 20 / 111_195.0
+                    longitude = 2.35
+                    elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                    time = System.currentTimeMillis()
+                },
+            )
+            looper.idle()
+            if (i >= 6) assertEquals(72f, app.drive.value.speedKmh!!.toFloat(), 5f)
+        }
+    }
+
+    @Test
     fun `GPS coupe dans les reglages`() {
         start()
         gps.setProviderEnabled(LocationManager.GPS_PROVIDER, false)

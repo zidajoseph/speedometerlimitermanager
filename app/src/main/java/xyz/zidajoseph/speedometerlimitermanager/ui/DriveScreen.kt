@@ -162,11 +162,10 @@ private fun BoxScope.Gauge(state: DriveState, settings: Settings, tone: HaloColo
         Modifier.align(Alignment.Center).offset(y = 44.dp).size(440.dp, 340.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Label(
+        BigNumber(
             speed?.toString() ?: stringResource(R.string.no_speed),
             size = if (speed == null) 160 else if (speed > 99) 204 else 232,
-            weight = FontWeight.Light,
-            lineHeight = 206,
+            height = 206,
         )
         Label(stringResource(R.string.kmh), size = 30, color = InkSoft)
         Spacer(Modifier.height(if (state.running) 40.dp else 20.dp))
@@ -253,10 +252,7 @@ private fun LimitCard(limit: SpeedLimit, alert: Boolean, onToggle: () -> Unit, m
             Label(name, size = 28, weight = FontWeight.Medium, color = ink)
         }
         Column {
-            Label(
-                limit.kmh.toString(),
-                size = if (limit.kmh > 99) 112 else 136, lineHeight = 120, weight = FontWeight.Light, color = ink,
-            )
+            BigNumber(limit.kmh.toString(), size = if (limit.kmh > 99) 112 else 136, height = 128, color = ink)
             Label(stringResource(R.string.kmh), color = ink)
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {

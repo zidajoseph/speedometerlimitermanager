@@ -6,9 +6,14 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.height
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,31 +53,37 @@ class ScreenshotTest {
         save(name, compose.onRoot().captureToImage().asAndroidBitmap())
     }
 
-    private fun drive(name: String, state: DriveState, settings: Settings = this.settings) =
+    /** @param text doit être visible sous la vitesse. */
+    private fun drive(name: String, state: DriveState, text: String, settings: Settings = this.settings) {
         screen(name) { DriveScreen(state, settings, DriveActions()) }
+        val shown = compose.onNodeWithText(text).assertIsDisplayed().getBoundsInRoot()
+        val speed = compose.onNodeWithText(state.speedKmh?.toString() ?: "– –").getBoundsInRoot()
+        assertTrue("« $text » chevauche la vitesse", shown.top > (speed.top + speed.bottom) / 2)
+        assertTrue("« $text » est coupé", shown.height.value > 12)
+    }
 
     @Test
-    fun conduite() = drive("conduite", DriveState(GpsStatus.OK, 72), cityOff)
+    fun conduite() = drive("conduite", DriveState(GpsStatus.OK, 72), "18 km/h avant 90", cityOff)
 
     @Test
-    fun alerte() = drive("alerte", DriveState(GpsStatus.OK, 57, Zone.CITY))
+    fun alerte() = drive("alerte", DriveState(GpsStatus.OK, 57, Zone.CITY), "+7 km/h")
 
     @Test
-    fun troisChiffres() = drive("trois-chiffres", DriveState(GpsStatus.OK, 128, Zone.ROAD), settings.withKmh(Zone.ROAD, 110))
+    fun troisChiffres() = drive("trois-chiffres", DriveState(GpsStatus.OK, 128, Zone.ROAD), "+18 km/h", settings.withKmh(Zone.ROAD, 110))
 
     @Test
-    fun signalPerdu() = drive("signal-perdu", DriveState(GpsStatus.LOST))
+    fun signalPerdu() = drive("signal-perdu", DriveState(GpsStatus.LOST), "Alertes en pause")
 
     @Test
-    fun arretee() = drive("arretee", DriveState())
+    fun arretee() = drive("arretee", DriveState(), "Démarrer")
 
     @Test
     @Config(qualifiers = "fr-w1024dp-h600dp-land-mdpi")
-    fun petitEcran() = drive("conduite-1024x600", DriveState(GpsStatus.OK, 57, Zone.CITY))
+    fun petitEcran() = drive("conduite-1024x600", DriveState(GpsStatus.OK, 57, Zone.CITY), "+7 km/h")
 
     @Test
     @Config(qualifiers = "fr-w1920dp-h720dp-land-mdpi")
-    fun ecranLarge() = drive("conduite-1920x720", DriveState(GpsStatus.OK, 72), cityOff)
+    fun ecranLarge() = drive("conduite-1920x720", DriveState(GpsStatus.OK, 72), "18 km/h avant 90", cityOff)
 
     @Test
     fun limites() = screen("limites") { LimitsScreen(settings.withKmh(Zone.ROAD, 130), { _, _ -> }, {}, {}) }

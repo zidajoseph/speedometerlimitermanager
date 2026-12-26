@@ -18,13 +18,14 @@ class SpeedSource(
     private val onAvailability: (available: Boolean) -> Unit,
 ) {
     private val manager = context.getSystemService(LocationManager::class.java)
-    private var previous: Location? = null
+
+    /** Dernières positions, utiles seulement si le GPS ne donne pas la vitesse. */
+    private val track = ArrayDeque<Location>()
 
     // Toutes les méthodes sont redéfinies : avant Android 11, elles n'ont pas d'implémentation par défaut.
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             speedOf(location)?.let(onSpeed)
-            previous = location
         }
 
         override fun onProviderEnabled(provider: String) = onAvailability(true)
@@ -50,15 +51,26 @@ class SpeedSource(
 
     fun stop() = manager.removeUpdates(listener)
 
-    /** Certains GPS d'autoradio ne donnent pas la vitesse : on la déduit alors de la distance parcourue. */
-    private fun speedOf(location: Location): Float? {
-        if (location.hasSpeed()) return location.speed
-        val from = previous ?: return null
-        val seconds = (location.elapsedRealtimeNanos - from.elapsedRealtimeNanos) / 1e9f
-        return if (seconds in 0.2f..5f) from.distanceTo(location) / seconds else null
+    private fun speedOf(location: Location): Float? = if (location.hasSpeed()) location.speed else speedFromTrack(location)
+
+    /**
+     * Certains GPS d'autoradio ne donnent pas la vitesse : on la déduit de la distance parcourue,
+     * sur au moins [MIN_TRACK_S] secondes. Entre deux positions trop proches, elle sauterait sans cesse.
+     */
+    private fun speedFromTrack(location: Location): Float? {
+        if (track.isNotEmpty() && secondsBetween(track.last(), location) > MAX_GAP_S) track.clear()
+        track.addLast(location)
+        while (track.size > 2 && secondsBetween(track[1], location) >= MIN_TRACK_S) track.removeFirst()
+        val seconds = secondsBetween(track.first(), location)
+        return if (seconds >= MIN_TRACK_S) track.first().distanceTo(location) / seconds else null
     }
+
+    private fun secondsBetween(from: Location, to: Location) =
+        (to.elapsedRealtimeNanos - from.elapsedRealtimeNanos) / 1e9f
 
     private companion object {
         const val INTERVAL_MS = 1_000L
+        const val MIN_TRACK_S = 1.9f
+        const val MAX_GAP_S = 3f
     }
 }

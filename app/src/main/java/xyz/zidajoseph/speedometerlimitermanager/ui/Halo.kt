@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -104,11 +104,22 @@ fun Label(
         fontWeight = weight,
         fontSize = size.sp,
         lineHeight = lineHeight.sp,
-        // Sans cela, la hauteur de ligne est ignorée sur une seule ligne et les grands chiffres sont coupés.
-        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = align,
         fontFeatureSettings = "tnum",
     ),
+)
+
+/**
+ * Grand nombre, qui occupe [height] dans la mise en page sans être coupé.
+ * La police réserve sinon beaucoup de vide au-dessus et en dessous des chiffres.
+ */
+@Composable
+fun BigNumber(text: String, size: Int, height: Int, color: Color = Ink) = Label(
+    text,
+    Modifier.height(height.dp).wrapContentHeight(unbounded = true),
+    size = size,
+    weight = FontWeight.Light,
+    color = color,
 )
 
 /** Décorative : le texte voisin ou le bouton porte la description. */
